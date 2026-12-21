@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f9f5">
+  <meta name="description" content="応用情報の四択と短い記述を、5問ずつ。登録不要で、学習履歴はこのブラウザー内に保存します。">
+  <title>すきまAP ｜ 応用情報の短時間演習</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><div class="bar wrap">
+    <button class="brand" data-go="home" aria-label="すきまAP ホーム">
+      <svg viewBox="0 0 42 38" width="41" height="38" aria-hidden="true">
+        <path d="M2 8Q10 5 19 11L21 35Q11 29 2 32Z" fill="#65b7a2"/>
+        <path d="M40 8Q32 5 23 11L21 35Q31 29 40 32Z" fill="#086359"/>
+        <path d="M6 3Q14 4 20 10L21 31Q16 24 6 24Z" fill="#164e49" stroke="#fff" stroke-width="1.5"/>
+        <path d="M26 3L31 2L28 10L37 7L24 25L27 14L21 15Z" fill="#efa238"/>
+      </svg>すきま<span>AP</span>
+    </button>
+    <nav aria-label="メインメニュー" id="nav"></nav>
+    <button class="tool" id="help" data-act="help" aria-label="使い方"></button>
+  </div></header>
+  <div id="alert" role="alert" hidden></div>
+  <main id="app" class="wrap" tabindex="-1"><noscript>学習には JavaScript を有効にしてください。</noscript></main>
+  <footer class="wrap"><span>すきまAP　·　非公式のオリジナル教材</span><button data-act="help">使い方とデータ保存</button></footer>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <!-- Hand-drawn vector scene. Decorative and self-contained. -->
+  <template id="train">
+    <svg class="landscape" viewBox="0 0 596 290" aria-hidden="true" preserveAspectRatio="xMaxYMax meet">
+      <circle cx="411" cy="99" r="62" fill="#ffcf70"/>
+      <g fill="#fbfcf3">
+        <path d="M155 89q5-12 22-10 4-16 22-16 21 0 26 17 17-3 27 9Z"/>
+        <path d="M456 58q5-9 18-7 8-20 24-16 13 1 17 11 17-3 21 12Z"/>
+        <path d="M302 105q4-8 16-7 6-14 21-10 8 1 12 8 18-1 20 9Z"/>
+      </g>
+      <g fill="none" stroke="#40796d" stroke-width="2.3" stroke-linecap="round">
+        <path d="M276 54q7-2 12 5 2-7 10-7m-38 17q6-1 10 4 2-6 8-6"/>
+      </g>
+      <path d="M45 245Q146 170 218 177T370 147T508 131T608 100V298H45Z" fill="#acd9c7"/>
+      <path d="M23 278Q95 212 178 218T289 202Q333 172 419 167Q484 159 532 116L600 87V299H23Z" fill="#7cbfaf"/>
+      <g fill="#559b90">
+        <path d="M393 190V146h27v-14h13v-21h29v79Zm81-5v-61h22v-17h12v-6h14v84Zm59 0V94h34v91Zm40 0v-69h27v69Z"/>
+        <path d="M258 204v-61h16v-16h24v77Zm54 0v-48h16v-10h30v58Z"/>
+      </g>
+      <path stroke="#b1dbcb" stroke-width="4" stroke-dasharray="4 5" d="M440 120h19m-19 8h19m39-16h21m21-10h23m-23 10h23M280 137h16m-16 9h16"/>
+      <g fill="#2d786c">
+        <path d="M88 284q-3-33 33-35-4-34 31-35-8-30 30-27 5-26 27-23 12-25 31-13 8 4 12 27l77 118Z"/>
+        <path d="M83 290q28-36 68-31t48-17q16-32 68-21v80Z"/>
+      </g>
+      <g fill="none" stroke="#42766b">
+        <path d="M242 148V97h36m256 20V43h43" stroke-width="4"/>
+        <path d="M246 115l20-18m267-30 25-24m-35 9h59M165 95q71 13 114 1 156 0 276-53l50-4M161 105l439-53" stroke-width="1.6"/>
+      </g>
+      <g transform="translate(0 19) rotate(-4 310 190)">
+        <path d="M142 209H630v12H142Z" fill="#244944"/>
+        <path d="M174 221H625v14H174Z" fill="#5c9185"/>
+        <path d="M192 235h29v90h-29Zm109 0h29v90h-29Zm109 0h29v90h-29Zm109 0h29v90h-29Z" fill="#649f8e"/>
+        <path d="M184 235h44l-9 9h-27Zm109 0h44l-9 9h-27Zm109 0h44l-9 9h-27Zm109 0h44l-9 9h-27Z" fill="#31675e"/>
+        <defs>
+          <g id="railcar">
+            <rect x="14" y="0" width="70" height="8" rx="3" fill="#669688"/>
+            <rect x="0" y="5" width="150" height="72" rx="7" fill="#fff7db" stroke="#28665d" stroke-width="2"/>
+            <path d="M1 52H149V64H1Z" fill="#138773"/>
+            <path d="M1 66H149V69H1Z" fill="#ffb947"/>
+            <rect x="11" y="17" width="36" height="26" rx="4" fill="#275a55"/>
+            <rect x="53" y="17" width="36" height="26" rx="4" fill="#275a55"/>
+            <rect x="100" y="14" width="39" height="61" rx="3" fill="#e1e6d5" stroke="#458677"/>
+            <path d="M119 15v60" stroke="#62978c"/>
+            <path d="M105 21h10v22h-10zm19 0h10v22h-10z" fill="#31675e"/>
+            <path d="M101 52h37v12h-37Z" fill="#138773"/>
+            <path d="M22 17h12L19 43h-6zm45 0h10L62 43H53z" fill="#51897c"/>
+            <path d="M11 77h35v7H11zm89 0h35v7h-35Z" fill="#244944"/>
+          </g>
+        </defs>
+        <g transform="translate(201 125)">
+          <use href="#railcar" x="69"/><use href="#railcar" x="223"/><use href="#railcar" x="377"/>
+          <path d="M77 5H19Q8 5 6 19L1 42v26q0 9 10 9h66" fill="#fffbeb" stroke="#28665d" stroke-width="2"/>
+          <path d="M9 12H69V48H2L6 20Z" fill="#204c49"/>
+          <rect x="28" y="14" width="24" height="6" rx="2" fill="#fdba48"/>
+          <path d="M12 23h20v19H8Zm24 0h26v19H36Z" fill="#539589"/>
+          <path d="M15 23h9L13 42H8Zm31 0h9L44 42H35Z" fill="#8bc2ae"/>
+          <path d="M2 50H77V65H2Z" fill="#138773"/>
+          <path d="M2 66H78V69H2Z" fill="#ffb947"/>
+          <path d="M8 76h61v7H8Z" fill="#234b46"/>
+          <circle cx="13" cy="57" r="4" fill="#ffedb8"/><circle cx="56" cy="57" r="4" fill="#ffedb8"/>
+        </g>
+      </g>
+      <path d="M28 297q5-17 28-19-4-22 31-19 6-21 23-17 19-35 47-17 13 0 19 28 21-12 35 12 27-20 41 4 31-11 45 24Z" fill="#599e7f"/>
+      <path d="M73 297q27-28 62-14 7-25 35-19 13-26 41-12 19-21 38 7 17-6 29 19 29-12 48 10l17 10Z" fill="#1c695e"/>
+      <path d="M363 297q10-12 36-12 12-16 28-11 4-21 26-16 16-25 35-10 14-33 41-16 16-36 48-14 10-22 24-19v98Z" fill="#2a7566"/>
+      <path d="M454 296q27-27 53-21 25-19 37-7 19-35 46-24l22-4v56Z" fill="#144e49"/>
+      <g stroke="#92c786" stroke-linecap="round" stroke-width="4"><path d="M113 265l-6-4m19-5 5-9m19 12 5-8m41 28 6-8m12 11 8-4m338-39 5-8m-21 16-6-3m-49 25 5-7m-22 11-6-3"/></g>
+    </svg>
+  </template>
+  <script src="questions.js"></script>
+  <script src="study.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
