@@ -1,4 +1,4 @@
-// Build one portable HTML file with only the five public runtime files and the licence.
+// Build one portable HTML file with just the public runtime and licence.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -11,7 +11,7 @@ export function build() {
     html=html.replace(tag,()=>body);
   };
   inline('<link rel="stylesheet" href="style.css">','<style>\n'+read('style.css')+'\n</style>');
-  for(const file of ['questions.js','study.js','app.js']) {
+  for(const file of ["questions.js","study.js","units.js","exercises.js","cases.js","catalog.js","coach.js","practice.js","app.js"]) {
     const js=read(file);
     if(/<\/script/i.test(js)) throw new Error('Unexpected script terminator in '+file);
     inline('<script src="'+file+'"></script>','<script>\n'+js+'\n</script>');
