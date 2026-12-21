@@ -2,7 +2,7 @@
 const {test} = require('node:test');
 const a = require('node:assert/strict');
 const {Script}=require('node:vm');
-const {bank,groups,writing} = require('./questions.js');
+const {bank,groups,writing} = require('./catalog.js');
 const {dayKey,plusDays,grade,plan,makeRound,answer,summary,newState,validState,csv}=require('./study.js');
 const q=bank[0], day='2026-12-21';
 const right=(prev,d=day)=>grade(q,q.correct,prev,d,12);
@@ -121,14 +121,14 @@ test('CSV contains only numeric, date and question ID fields',()=>{
   a.equal(rows.length,3); a.ok(rows.every(row=>row.split(',').length===7));
   a.match(rows[1],/^2026-12-21,alg-01,0,9,0,,2026-12-22$/);
 });
-test('Portable build has one stylesheet and three syntactically valid inline scripts',async()=>{
+test('Portable build has one stylesheet and the expected inline scripts',async()=>{
   const {build}=await import('./bundle.mjs');
   const output=build();
   a.doesNotMatch(output,/<script[^>]*\bsrc=|<link[^>]*stylesheet|\bhttps?:\/\//i);
   a.match(output,/MIT License/);
   a.equal((output.match(/<style>/g)||[]).length,1);
   const scripts=[...output.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  a.equal(scripts.length,3);
+  a.equal(scripts.length,9);
   new Script(scripts.map(m=>m[1]).join('\n'));
 });
 test('Restore a synthetic File via the app import handler with simulated storage',async()=>{
@@ -156,4 +156,109 @@ test('Restore a synthetic File via the app import handler with simulated storage
   handlers.click({target:{closest:()=>({dataset:{act:'apply'}})}});
   a.deepEqual(JSON.parse(storage.get('sukima-ap:1')),s);
   a.match(document.querySelector('#app').innerHTML,/最後の解説から再開/);
+});
+
+
+const Coach=require('./coach.js');
+const {Lessons,cards}=require('./catalog.js');
+const fs=require('node:fs');
+const path=require('node:path');
+const sample=fs.readFileSync(path.join(__dirname,'sample.jsonl'),'utf8');
+test('Published course sizes, cross-references and practice IDs',()=>{
+  a.equal(bank.length,300);a.equal(writing.length,30);a.equal(cards.length,84);
+  for(const [id,n] of [['ap',300],['fe',249],['ip',126]]){
+    const qs=bank.filter(q=>Lessons.track(q,id));
+    a.equal(qs.length,n);a.equal(new Set(qs.map(q=>q.group)).size,7);
+    for(const q of qs){
+      const path=Coach.remedy(q,qs);
+      a.equal(path.at(-1),q.id);a.equal(path.length,new Set(path).size);
+      a.ok(path.every(i=>qs.some(x=>x.id===i)));
+    }
+  }
+  for(const q of bank)a.ok(bank.some(x=>x.id===q.base));
+  for(const c of cards){
+    a.notEqual(c.term,c.title);
+    for(const id of [c.id,c.twin]){
+      const q=bank.find(x=>x.id===id);
+      a.equal(q.choices[q.correct][0],c.term);
+      a.ok(!q.prompt.toLowerCase().includes(c.term.toLowerCase()));
+    }
+  }
+});
+test('Answer key check for every worked problem, grouped by skill',()=>{
+  const expected={
+    alg:[37,69,133,4,7,10,5,6,7,55,65,75,20,30,42,15,28,45],
+    sys:[128,256,384,30,60,90,20,30,40,54,63,72,8,16,24],
+    net:[3,6,9,29,61,125,90,120,150,5,6,7],
+    db:[5,7,9,5,6,7,12,15,18,100,120,140],
+    sec:[12,15,18,13,12,11,60,75,90],
+    pm:[13,15,17,6,7,8,-10,-20,-30,30,60,90],
+    biz:[240,260,280,5,6,7,40,50,60,3,4,5]
+  };
+  for(const [g,values] of Object.entries(expected)){
+    const set=bank.filter(i=>i.group===g&&i.kind==='work');
+    a.deepEqual(set.map(i=>parseFloat(i.choices[i.correct][0])),values);
+    a.ok(set.every(i=>i.choices.every(([v])=>!/\d\.\d{7}|NaN|Infinity/.test(v))));
+  }
+});
+test('Card intervals, prioritised review and an early second attempt',()=>{
+  const first=Coach.schedule(null,2,day,plusDays);
+  a.equal(first.due,'2026-12-22');
+  a.equal(Coach.schedule(first,2,first.due,plusDays).gap,4);
+  a.equal(Coach.schedule(first,1,first.due,plusDays).gap,1);
+  a.equal(Coach.schedule(null,3,day,plusDays).gap,7);
+  const again=Coach.schedule(first,0,day,plusDays);
+  a.equal(again.due,day);
+  const consider=Coach.available(cards,{[cards[4].id]:again,[cards[1].id]:first},day);
+  a.equal(consider.old.length,1);a.equal(consider.all[0].id,cards[4].id);a.equal(consider.fresh.length,82);
+});
+test('A miss leads from concept to example to original, then clears',()=>{
+  const miss=wrong();
+  a.deepEqual(Coach.focus(bank,[miss]).ids,['alg-07','alg-11','alg-01']);
+  a.equal(Coach.focus(bank,[miss,right(miss)]),null);
+  const days=Coach.days([miss,right(miss)],{[day]:2},[{day,items:[{},{}]}],day,plusDays);
+  a.equal(days.length,35);a.deepEqual(days.at(-1),{day,n:2,ok:1,cards:2,exam:2});
+});
+test('Timed exams survive backup and grade blanks and expiry',()=>{
+  const now=3450000, map=new Map(bank.map(q=>[q.id,q]));
+  for(const n of [5,10,20,80]){
+    const s=newState();
+    s.exam=Coach.start(bank,n,now,'ap',()=>.3);
+    const e=s.exam;
+    a.equal(new Set(e.items.map(i=>i.id)).size,n);
+    a.equal(e.end-e.start,Coach.tests[n]*60000);
+    e.items[0].pick=map.get(e.items[0].id).correct;
+    e.items[1].flag=true;
+    a.ok(valid(JSON.parse(JSON.stringify(s))));
+    const f=Coach.finish(e,map,day,e.end+9000);
+    a.equal(f.timeout,true);a.equal(f.seconds,Coach.tests[n]*60);
+    a.equal(summary(f.items).ok,1);a.equal(f.items.filter(i=>i.pick===null).length,n-1);
+    s.exams=[f];s.exam=null;a.ok(valid(s));a.equal(s.log.length,0);
+    f.items[1].ok=true;a.equal(valid(s),false);
+  }
+});
+test('Version 1 records load; malformed learning and timer data fail closed',()=>{
+  a.ok(valid({version:1,marks:[],log:[],round:null,notes:{},count:5}));
+  for(const invalid of [{memory:{bad:1}},{exam:{}},{exams:[1]},{course:'bad'},{cardDays:{'2026-02-31':7}}])
+    a.equal(valid({...newState(),...invalid}),false);
+  const e=Coach.start(bank,5,1000,'ip');
+  e.items[0].order=[1,1,2,3];a.equal(valid({...newState(),exam:e}),false);
+});
+test('JSONL to card and multiple choice, Anki TSV tags, no progress or code',()=>{
+  const pack=Lessons.compile(Lessons.parse(sample));
+  a.equal(pack.cards.length,4);a.equal(pack.questions.length,8);
+  a.equal(Lessons.compile(require('./units.js')).cards.length,84);
+  const rows=Lessons.tsv(cards).trim().split('\n');
+  a.deepEqual(rows.slice(0,3),['#separator:Tab','#html:false','#tags column:3']);
+  a.equal(rows.length,87);
+  for(const [i,row] of rows.slice(3).entries()){
+    const [front,back,tag]=row.split('\t');
+    a.equal(front,cards[i].cue);a.ok(back.startsWith(cards[i].term));a.equal(tag,'sukima::'+cards[i].group);
+  }
+  const unit=JSON.parse(sample);
+  for(const bad of ['',sample+sample,'{}','not-json','<script>',JSON.stringify({...unit,group:'x'}),JSON.stringify({...unit,cards:unit.cards.slice(1)})])a.throws(()=>Lessons.parse(bad));
+  for(const text of ['<img>','=1+1',unit.cards[0][0]+'が答え','\t']){
+    const copy=structuredClone(unit);copy.cards[0][1]=text;
+    a.throws(()=>Lessons.parse(JSON.stringify(copy)));
+  }
 });
