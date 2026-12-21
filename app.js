@@ -39,7 +39,7 @@ const button = (act,html,cls='soft',value='')=>`<button class="${cls}" data-act=
 const chip = (k,sz=23)=>`<span class="badge ${k}">${icon(k,sz)}</span>`;
 const ratio = (n,d)=>`<progress max="${d||1}" value="${n}" aria-label="${d}問中${n}問"></progress>`;
 const duration = sec=>sec<60 ? sec+'秒' : Math.floor(sec/60)+'分'+(sec%60?sec%60+'秒':'');
-const choose = kind=>plan(bank,state.log,dayKey(),kind,state.marks);
+const choose = kind=>plan(pool(),state.log,dayKey(),kind,state.marks);
 const isDone = id=>state.notes[id]?.draft.trim() && [...state.notes[id].draft].length<=writing.find(w=>w.id===id).max && state.notes[id].checks.every(Boolean);
 function toast(msg) {
   clearTimeout(timer);
@@ -84,11 +84,11 @@ function go(next) {
   startClock();
 }
 function render() {
-  const main = ['quiz','result'].includes(page) ? 'home' : page==='case' ? 'writing' : page;
+  const main = ['quiz','result','cards','flash','coach','lab','trial','exams','paper','report'].includes(page) ? 'home' : page==='case' ? 'writing' : page;
   $('#nav').innerHTML=[['home','ホーム','home'],['library','問題一覧','book'],['writing','記述練習','write'],['stats','学習記録','stats']].map(([id,name,ic])=>
     `<button data-go="${id}" ${id===main?'aria-current="page"':''}>${icon(ic,18)}${name}</button>`).join('');
   $('#help').innerHTML=icon('help',22);
-  app.innerHTML=({home,library,quiz,writing:writeList,case:writeCase,stats,result:results})[page]();
+  app.innerHTML=({home,library,quiz,writing:writeList,case:writeCase,stats,result:results,cards,flash,coach,lab,trial,exams,paper,report})[page]();
   if(page==='library') listItems();
   if(page==='case') $('#draft').value=state.notes[currentCase.id]?.draft||'';
 }
@@ -97,18 +97,19 @@ function heading(title,sub='') {
 }
 
 function home() {
-  const r=state.round, prev=latest(state.log), daily=summary(state.log.filter(x=>x.day===dayKey()));
-  const due=choose('due').length, misses=choose('miss').length, count=Math.min(state.count,bank.length);
+  const active=pool(), inTrack=new Set(active.map(q=>q.id));
+  const r=state.round, prev=latest(state.log.filter(x=>inTrack.has(x.id))), daily=summary(state.log.filter(x=>x.day===dayKey()));
+  const due=choose('due').length, misses=choose('miss').length, count=Math.min(state.count,active.length);
   const done = r?.items.filter(i=>i.pick!==null).length;
   const resume = r ? (done===r.items.length ? '最後の解説から再開' : '続きから再開') : '学習を始める';
   const title = r ? `<strong>${done}</strong><span> / ${r.items.length} 問</span> 解答済み` :
     `${daily.n?'次の':'まずは'}<strong>${count}</strong>問${daily.n?'へ。':'から。'}`;
   const caption = r ? '中断したところから、いつでも続けられます。' : due
     ? `復習日を迎えた ${due} 問を優先して出題します。` :
-      prev.size<bank.length ? '分野をまぜて、未回答の問題から出題します。' : '前回の間違いと、解いてから日がたった問題を優先します。';
-  return `<section class="hero">${$('#train').innerHTML}
+      prev.size<active.length ? '分野をまぜて、未回答の問題から出題します。' : '前回の間違いと、解いてから日がたった問題を優先します。';
+  return `${courseBox()}${r?`<p class="note blocked">中断中のセットを終えるとコースを切り替えられます。${button('drop','セットを終了','linky')}</p>`:''}<section class="hero">${$('#train').innerHTML}
     <div class="copy">
-      <div class="over"><i></i> 応用情報技術者試験　科目A</div>
+      <div class="over"><i></i> ${Coach.modes[course()]}　四択演習</div>
       <h1>${title}</h1>
       <p>${caption}</p>
       <div class="actions">${button(r?'resume':'begin',resume+icon('arrow',22),'primary','mix')}
@@ -118,9 +119,9 @@ function home() {
   </section>
   <section class="shortcuts" aria-label="復習メニュー">${[['due',due],['miss',misses],['saved',state.marks.length]].map(([k,n])=>
     button('begin',icon(k==='saved'?'save':k,21)+`<span>${label[k]}</span><b>${n}<small>問</small></b>${icon('right',16)}`,'shortcut '+k,k)).join('')}</section>
-  <div class="between heading"><h2>分野から選ぶ</h2><span>回答済み <b>${prev.size}</b> / ${bank.length} 問</span></div>
+  ${modes()}<div class="between heading"><h2>分野から選ぶ</h2><span>回答済み <b>${prev.size}</b> / ${active.length} 問</span></div>
   <div class="cards">${[...Object.entries(groups),['write','ミニ記述']].map(([k,title])=>{
-    const w=k==='write', qs=w?writing:bank.filter(q=>q.group===k);
+    const w=k==='write', qs=w?writing:active.filter(q=>q.group===k);
     const n=qs.filter(q=>w ? isDone(q.id):prev.has(q.id)).length;
     return button(w?'writing':'begin',`<div class="between">${chip(k)}${icon('right',17)}</div><h3>${title}</h3>
       <div class="meter">${ratio(n,qs.length)}<span>${n} / ${qs.length}問</span></div>`,'card '+k,k);
@@ -137,7 +138,7 @@ function library() {
 }
 function found() {
   const ids = new Set(choose(filter));
-  return bank.filter(q=>ids.has(q.id) && (area==='mix'||area===q.group)
+  return pool().filter(q=>ids.has(q.id) && (area==='mix'||area===q.group)
     && [q.id,q.prompt,q.topic,groups[q.group],q.tip,...q.choices.flat()].join(' ').toLowerCase().includes(term.trim().toLowerCase()));
 }
 function listItems() {
@@ -195,7 +196,7 @@ function quiz() {
     <article class="panel problem">
       <div class="between meta"><span>${chip(q.group,20)} ${groups[q.group]}</span>
       <div><button class="tool" aria-label="端末で読み上げ" title="端末で読み上げ" data-act="voice">${icon('sound',22)}</button>${markButton(q.id)}</div></div>
-      <h1>${esc(q.prompt)}</h1>${figure(q)}
+      <h1>${stem(q)}</h1>${figure(q)}
       <div class="options">
         ${it.order.map((n,pos)=>{
           const selected=it.pick===n, correct=q.correct===n;
@@ -238,10 +239,10 @@ function results() {
       <h1>${s.ok}<small> / ${s.n} 問正解</small></h1>
       <p>正答率 ${s.percent}　・　解答時間 ${duration(s.seconds)}</p>
       <div class="actions">${wrong?button('retry','間違えた'+wrong+'問を解き直す '+icon('miss'),'primary'):''}
-      ${button('begin','次の'+Math.min(bank.length,state.count)+'問へ '+icon('arrow'),wrong?'soft':'primary','mix')}
+      ${button('begin','次の'+Math.min(pool().length,state.count)+'問へ '+icon('arrow'),wrong?'soft':'primary','mix')}
       ${button('home','ホームへ','linky')}</div>
     </section>
-    <div class="between heading"><h2>振り返り</h2><span>次の復習日</span></div>
+    ${wrong?suggestion():''}<div class="between heading"><h2>振り返り</h2><span>次の復習日</span></div>
     <section class="panel stack">${result.map(i=>{
       const q=byId.get(i.id);
       return `<details><summary><span class="${i.ok?'good':'bad'}">${icon(i.ok?'yes':'no')}${i.ok?'正解':'不正解'}</span>
@@ -251,7 +252,7 @@ function results() {
 }
 function writeList() {
   return `<div class="narrow">${heading('ミニ記述','条件を読み取り、自分の言葉で答えます。例と照らし合わせて、二つの観点を確認しましょう。')}
-    <div class="panel stack">${writing.map((w,i)=>button('case',`<span class="num">0${i+1}</span><span>
+    <div class="panel stack">${writing.map((w,i)=>button('case',`<span class="num">${String(i+1).padStart(2,'0')}</span><span>
        <span class="status">${w.topic}　・　${w.max}字以内</span><b>${w.title}</b></span>
        <em>${isDone(w.id)?'確認済み':state.notes[w.id]?.draft.trim()?'下書き':'未回答'}</em>${icon('right',18)}`,'row',w.id)).join('')}
     </div><p class="note">科目Bの記述に備えた短い練習です。自動採点は行いません。</p></div>`;
@@ -282,9 +283,9 @@ function judgement(){
 function stats() {
   const s=summary(state.log), week=summary(state.log.filter(e=>e.day>=plusDays(dayKey(),-6) && e.day<=dayKey()));
   const avg=s.n?Math.round(s.seconds/s.n)+'秒':'—';
-  return `${heading('学習記録','四択の記録は、解き直しを含めて集計しています。')}
+  return `${heading('学習記録','全コースの通常練習と解き直しを集計します。模試とカードの自己評価は別に記録します。')}
    <div class="counters">${[['解答数',s.n+'問'],['正答率',s.percent],['解答時間',duration(s.seconds)],['1問の平均',avg]].map(([k,v])=>`<div class="panel"><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-   <div class="duo">
+   ${calendar()}<div class="duo">
     <section class="panel pad"><h2>分野別の正答率</h2>${Object.entries(groups).map(([k,v])=>{
       const x=summary(state.log.filter(e=>byId.get(e.id).group===k));
       return `<div class="statline ${k}"><div class="between"><b>${v}</b><span>${x.ok} / ${x.n}　${x.percent}</span></div>${ratio(x.ok,x.n)}</div>`;
@@ -310,7 +311,7 @@ function help(){
   stopClock(); stopVoice();
   show('すきまAP の使い方',`<div class="explain">
     <h3>5問からスタート</h3><p>「学習を始める」で復習日が来た問題、未回答、直近の間違いの順に優先します。ホームで1回の問題数を変更できます。しおりはいつでも付け外しできます。</p>
-    <h3>翌日、7日後、30日後</h3><p>初回と誤答後は翌日に復習。復習日以降の正解で、次の間隔が7日、30日と延びます。30日以降は同じ間隔です。早めに解いて正解しても、予定は延びません。</p>
+    <h3>コースと練習方法</h3><p>応用情報の全300問から、基本情報とITパスポート向けに基礎問題を抜き出しました。記録はコース間で共有します。暗記カードは答えをめくって自己評価、苦手を補う練習では基本と事例を確かめ、模試では提出後に正誤を確認できます。記述30問は全コース共通です。</p><h3>翌日、7日後、30日後</h3><p>初回と誤答後は翌日に復習。復習日以降の正解で、次の間隔が7日、30日と延びます。30日以降は同じ間隔です。早めに解いて正解しても、予定は延びません。</p>
     <h3>手を止めても大丈夫</h3><p>「中断する」で進み具合を残して戻れます。同じブラウザー、同じ場所で開き直してください。解答は 1〜4 キー、次へ進むときは Enter キーも使えます。</p>
     <h3>記録はこのブラウザーの中に</h3><p>自動送信やアカウント登録はありません。ファイルを移動したり、ブラウザーのデータを消したりすると履歴が見えなくなる場合があります。「学習記録」でバックアップを保存できます。同時に複数のタブで使うと上書きされるので、1タブでご利用ください。</p>
     <h3>教材について</h3><p>応用情報技術者試験の学習に向けた非公式の自作教材です。試験範囲の一部を扱います。読み上げは端末内に日本語音声がある場合だけ使えます。記号や数式は画面でも確認してください。</p></div>${button('close','閉じる','primary mini')}`);
@@ -391,11 +392,15 @@ document.addEventListener('click',event=>{
     case 'csv': return download('sukima-log-'+dayKey()+'.csv',csv(state.log),'text/csv');
     case 'backup': return download('sukima-backup-'+dayKey()+'.json',JSON.stringify(state),'application/json');
     case 'restore': $('#restore').value='';return $('#restore').click();
-    case 'apply': state=stage; modal.close(); storeOK=true; $('#alert').hidden=true; go('home');return toast('バックアップを読み込みました。');
+    case 'apply': state=stage; modal.close(); storeOK=true; $('#alert').hidden=true; filter=area='mix';term='';go('home');watch();return toast('バックアップを読み込みました。');
+    case 'drop':return show('セットを終了しますか？','<p>解答済みの記録と復習予定を残して、途中の問題セットを終了します。</p><div class="actions">'+button('close','戻る')+button('discard','終了する','primary mini')+'</div>');
+    case 'discard':state.round=null;modal.close();return go('home');
+    default:return extras(act,v);
   }
 });
 document.addEventListener('input',e=>{
   const el=e.target;
+  if(el.id==='pack'){pasteText=el.value;sandboxPack=null;$('#packResult').textContent='';return;}
   if(el.id==='search'){term=el.value; return listItems();}
   if(el.id==='draft'){
     const n=state.notes[currentCase.id];
@@ -410,6 +415,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target;
+  if(el.id==='course'&&!state.round&&Object.hasOwn(Coach.modes,el.value)){state.course=el.value;filter=area='mix';term='';save();render();return;}
   if(el.id==='length'){state.count=Number(el.value);save();render();$('#length').focus({preventScroll:true});}
   if(el.id==='filter'){filter=el.value;listItems();}
   if(el.id==='area'){area=el.value;listItems();}
@@ -429,3 +435,4 @@ document.addEventListener('keydown',e=>{
 });
 window.speechSynthesis?.getVoices();
 render();
+watch();
