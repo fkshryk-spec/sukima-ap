@@ -89,12 +89,14 @@ function validState(s, qs, cases) {
   if (!s || s.version!==1 || ![3,5,10,999].includes(s.count) || !Array.isArray(s.marks)
     || !s.marks.every(x=>ids.has(x)) || !Array.isArray(s.log) || !s.log.every(e=>e && ids.has(e.id)
     && isDay(e.day) && isDay(e.due) && validChoice(e.pick) && typeof e.ok==='boolean'
-    && [1,7,30].includes(e.interval) && [0,1,7,30].includes(e.tested) && validSec(e.seconds))) return false;
+    && (!e.tested||Number.isFinite(e.gap)) && [1,7,30].includes(e.interval) && [0,1,7,30].includes(e.tested) && validSec(e.seconds))) return false;
   if (!s.notes || typeof s.notes !=='object' || Array.isArray(s.notes)
     || !Object.entries(s.notes).every(([key,n])=>cases.some(w=>w.id===key) && n && typeof n.draft==='string'
       && Array.isArray(n.checks) && n.checks.length===2 && n.checks.every(c=>typeof c==='boolean'))) return false;
+  const checker=typeof module!=='undefined'?require('./coach.js'):Coach;
+  if(!checker.valid(s,qs))return false;
   const r=s.round;
-  return r===null || !!(r && Array.isArray(r.items) && Number.isInteger(r.index) && r.index>=0 && r.index<r.items.length
+  return r===null || !!(r && Array.isArray(r.items) && r.items.length<=ids.size && new Set(r.items.map(i=>i?.id)).size===r.items.length && Number.isInteger(r.index) && r.index>=0 && r.index<r.items.length
     && r.items.every((i,j)=>i && ids.has(i.id) && Array.isArray(i.order) && [...i.order].sort().join(',')==='0,1,2,3'
       && i.order.every(validChoice) && validSec(i.seconds) && (i.pick===null ? j>=r.index : j<=r.index && validChoice(i.pick) && typeof i.ok==='boolean')));
 }
