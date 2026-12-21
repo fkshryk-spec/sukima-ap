@@ -2,82 +2,77 @@
 
 **通勤中に5問。翌日は、思い出せるかを試す。**
 
-応用情報技術者試験（AP）を勉強する人のための、日本語の短時間演習ツールです。
-勉強にまとまった時間を取りにくい人が、移動中や休憩中に一問ずつ進められるように作っています。
-無料で、アカウントも外部サービスの契約も必要ありません。
+[スマホ・PCで学習を始める](https://fkshryk-spec.github.io/sukima-ap/)　·　[AIや自作の教材を使う](AUTHORING.md)　·　[問題の間違いを報告する](CONTRIBUTING.md)
 
-## 使い始める
+応用情報技術者試験を勉強する人のための日本語の短時間演習ツールです。アカウント登録もAPIキーも不要です。学習記録はこのブラウザー内に保存します。
 
-1. GitHub の **Code → Download ZIP** で入手し、ZIP を展開します。
-2. 展開したフォルダーの **index.html** をブラウザーで開きます。他のファイルも同じ場所に置いてください。
-3. **学習を始める** を押します。初期設定は5問です。先に「3問」「10問」「全問」も選べます。
+## 最初の5分
 
-スマートフォンでは、端末がローカル HTML の JavaScript 実行に対応している必要があります。ファイルのプレビューで動かない場合は、パソコンのブラウザーか、下記の単体版を実行できる環境を使ってください。
+1. スマホのブラウザーで上のリンクを開き、「学習を始める」をタップ。初期設定は5問です。
+2. 正解したら、選ばなかった答えの解説も読んでみてください。間違えたら「苦手を補う」で関連する基本に戻れます。
+3. 翌日は同じブラウザーで「今日の復習」を開き、理由を思い出せるか試します。
 
-## 何を練習できるか
+パソコンでオフライン利用する場合は [ZIPを取得](https://github.com/fkshryk-spec/sukima-ap/archive/refs/heads/main.zip) し、展開したフォルダーの **index.html** をブラウザーで開いてください。他のファイルも同じ場所に置きます。スマートフォンでローカルファイルのプレビューが動かないときは、Web版を利用してください。
 
-| 練習 | 内容 |
+## 収録内容と使い分け
+
+| モード | できること |
 | --- | --- |
-| 四択42問 | 基礎理論・アルゴリズム、コンピュータシステム、ネットワーク、データベース、情報セキュリティ、マネジメント、ストラテジを各6問 |
-| ミニ記述4問 | バックアップ、名前解決、外部結合、障害時の対応。字数の確認、解答例、各2項目の自己評価 |
-| 振り返り | 四択の全選択肢に理由を掲載。間違いだけの解き直し、しおり、分野選択、キーワード検索、解答途中の再開 |
-| 学習記録 | 分野別の正答率、解答時間、予定した間隔ごとの復習成績、CSV 出力、JSON バックアップ |
+| 四択300問 | 初版の42問、84語を定義と事例から選ぶ168問、30種類の計算・手順を各3条件で解く90問。全選択肢に解説があります。 |
+| 暗記カード84枚 | 21単元の用語を裏返して自己評価。用例・見分け方の確認とAnki用TSVの書き出しができます。 |
+| ミニ記述30問 | 解答例、字数の確認、自己評価のための2項目。下書きから再開できます。 |
+| 苦手を補う | 直近の誤答が多い分野の最新の誤答から、関連問題、元の問題の順で最大3問を提案します。 |
+| 模擬試験 | 5問6分、10問15分、20問30分、80問150分。見直し、時間切れ採点、解説、間違いと未回答の再練習ができます。 |
+| 学習記録 | 直近35日間のカレンダー、分野別の正答率、復習成績、CSV、JSONバックアップ。 |
+| 自分の教材 | 「暗記カード」→「自分の教材を試す・AI用ひな形」でJSONLを貼り付け、独立した練習とTSV出力を試せます。 |
 
-### 例題
+四択は7分野に分かれます。「応用情報」は全300問です。「基本情報の基礎」249問と「ITパスポートの基礎」126問は、この中から共通の基礎練習を選んだコースです。同じ問題の成績は共有します。コースは通常練習のセット終了後に切り替えられます。記述とカードは共通です。
 
-空のスタックに対して、順番に `PUSH 2 → PUSH 7 → POP → PUSH 4 → POP` を実行します。最後に取り出す値は何でしょうか。
+非公式の自作教材です。模試は独自配分で、試験全範囲の網羅、本試験の出題比率、配点、合否を再現するものではありません。[教材の根拠と確認範囲](SOURCES.md) を参照してください。
 
-<details>
-<summary>答えと考え方</summary>
+## どう復習するか
 
-答えは **4**。最初の POP で 7 を取り出すと、底に 2 が残ります。その上に 4 を積んでから、最後の POP で 4 を取り出します。後に入れたものほど先に出ます。
+- 四択は初回と間違えた後の翌日が復習日。復習日以降に正解すると、次の間隔は7日、30日と延びます。以降は30日です。予定日前の正解で予定を延ばしません。
+- おまかせ出題は期限が来た問題、未回答、前回の誤答、その他の順。選択肢の並びはセットごとに変わります。
+- 「復習で解けた割合」は直前が正解で、かつ復習日以降に答えた回が対象です。遅れた場合も予定間隔で分類します。実日数はCSVで確認できます。
+- カードは「もう一度」ならセット内で一度だけ再出題し、なお難しければ今日の復習に残します。「難しい」は翌日。「覚えた」は1、4、10、30日、「余裕」は7、14、30日を目安に次の間隔を決めます。Ankiとは独立した簡易方式です。
+- 四択の集計は通常練習と解き直しが対象です。解答時間は中断中、非表示、解説を除きます。模試は開始時点からの経過時間で、画面を離れても時計が進みます。未回答は0点です。直近10回の結果を残します。
+- 学習カレンダーは通常の四択、カードの自己評価、保存中の模試の出題数を日ごとに合計します。記述と自作教材の試用は対象外です。
 
-</details>
+## 保存とプライバシー
 
-## 復習の考え方
+- 履歴と下書きはブラウザーの `localStorage` に保存され、アプリから自動送信されません。Web版のページ取得にはGitHub Pagesへの通信が発生します。自分の教材は試用中だけ保持し、再読込みで消えます。
+- 端末やブラウザーが違う場合、Web版とファイル版の間でも記録は自動同期されません。同時に複数のタブで開かないでください。ファイルの移動やブラウザーのデータ消去、プライベートモードなどで履歴が見えなくなることがあります。
+- 引き継ぎは「学習記録 → バックアップを保存」から、移行先の「学習記録 → 読み込む」へ。復元時は現在の記録を置き換えます。初版のバックアップを読み込めます。古いアプリへの逆方向の移行は推奨しません。
+- 通常の四択はキーボードの1〜4で解答し、Enterで次へ。読み上げは端末内に日本語音声がある場合に使えます。
 
-- 初回の翌日が最初の復習日です。復習日以降の正解で、次の間隔が7日、30日と延びます。以降は30日間隔です。
-- 間違えたら翌日に戻ります。予定日前にもう一度正解しても、次回予定は延びません。
-- おまかせ出題は、期限を迎えた問題、未回答、前回の誤答、その他の順です。選択肢の並びはセットごとに変わります。
-- 「復習で解けた割合」は、直前が正解で、かつ復習日以降に答えた回だけを数えます。遅れた場合も予定間隔で分類します。厳密に何日後かは CSV の実日数で確認できます。
-- 四択の合計には解き直しも含みます。時間は問題が表示されてから解答までで、中断・非表示・解説は除きます。記述は自己評価で、四択の成績に含めません。
+## 開発と教材の再利用
 
-間隔はこの試作版の設計値です。学習効果、得点、合格を保証するものではありません。
-
-## 保存とアクセシビリティ
-
-履歴と下書きはブラウザーの `localStorage` に保存します。外部に自動送信しません。複数タブの同時利用は避けてください。
-ファイルの移動、プライベートモード、ブラウザーの設定やデータ消去で記録が使えなくなる場合があります。
-**学習記録 → バックアップを保存** で移行できます。復元は今の記録を置き換えます。CSV は分析用です。
-
-キーボードの 1〜4 で解答、解答直後に Enter で次へ進めます。読み上げには端末内の日本語音声を使います。利用できる音声や記号の読み方は環境によります。
-
-## 開発と教材の追加
-
-利用時はビルド不要です。テストと単体 HTML の生成には Node.js 24 を使えます。パッケージのインストールは不要です。
+Node.js 24 で次のコマンドを実行できます。通常の学習にビルドやパッケージのインストールは不要です。
 
 ```sh
 node test.cjs
 node bundle.mjs sukima-ap.html
+node pack.cjs sample.jsonl
+node pack.cjs --standard sukima.tsv
 ```
 
-単体版は CSS、JavaScript、ライセンスを内包します。生成先に同名ファイルがある場合は別名を指定してください。
+単体HTMLにはスタイル、コード、教材とライセンスが入ります。新しいファイル名を指定してください。[他のAIへの依頼例とAnkiへの変換](AUTHORING.md) も公開しています。
 
 | ファイル | 役割 |
 | --- | --- |
-| `questions.js` | 分野・問題・解説・短い記述課題 |
-| `study.js` | 復習日、出題順、採点、記録の形式 |
-| `index.html`、`style.css`、`app.js` | 画面と操作 |
-| `test.cjs`、`bundle.mjs` | 自動テストと単体版生成 |
+| `questions.js`、`units.js`、`exercises.js`、`cases.js` | 初版の問題、用語、計算・手順の演習、追加記述 |
+| `catalog.js`、`pack.cjs`、`export_anki.py` | 教材の検査と組立て、TSV変換、任意のAPKG出力 |
+| `study.js`、`coach.js` | 復習と採点、学習提案、模試、カレンダー |
+| `index.html`、`style.css`、`app.js`、`practice.js` | 画面と操作 |
+| `test.cjs`、`bundle.mjs` | 自動テストと単体版の生成 |
 
-問題の修正や機能提案は [参加方法](CONTRIBUTING.md) を参照してください。[変更履歴](CHANGELOG.md) と [教材の根拠・対象範囲](SOURCES.md) も公開しています。
+[報告・参加方法](CONTRIBUTING.md)　·　[変更履歴](CHANGELOG.md)
 
 ## English
 
-Sukima AP is a small, offline study tool for working adults preparing for Japan’s Applied Information Technology Engineer Examination. Learners can try five questions between commitments, read why each choice is right or wrong, and revisit the material on a later day. The Japanese practice set includes 42 original multiple-choice questions and four short writing exercises with self-assessment rubrics.
-
-Download the ZIP, extract it, and open **index.html** in a browser. No account, build step, server or tracking is required. Records stay in the browser. Use the JSON backup to move between devices and the CSV export to examine review outcomes. The first version targets a subset of AP topics. Contributions that clarify an explanation or make a short session easier to complete are welcome.
+[Open Sukima AP](https://fkshryk-spec.github.io/sukima-ap/) to practise in Japanese. The study bank has 300 multiple-choice prompts, including definition and scenario pairs and three data sets per calculation model. It also offers 84 flashcards, 30 writing exercises, timed tests and targeted review. Records stay in your browser. For offline use, extract the source ZIP and open **index.html**. [Bring your own JSONL lessons](AUTHORING.md) and export them for Anki. No account, model subscription or API key is required.
 
 ## ライセンス
 
-本プロジェクトのコード、オリジナル教材、図、文書は [MIT License](LICENSE) で提供します。リンク先の第三者資料は対象外です。IPA の公式教材ではありません。
+本プロジェクトのコード、自作教材、図、文書は [MIT License](LICENSE) で提供します。リンク先や別途導入する第三者のソフトウェア、利用者が持ち込む資料は対象外です。IPAや各サービス提供者の公式教材ではありません。
